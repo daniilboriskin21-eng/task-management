@@ -1,0 +1,79 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import cookie from "@fastify/cookie";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  ZodTypeProvider,
+} from "fastify-type-provider-zod";
+import { z } from "zod";
+
+import { env } from "./config/env.js";
+import { errorHandler } from "./common/errors.js";
+import { pool } from "./db/index.js";
+
+export function buildApp() {
+  const app = Fastify({
+    logger:
+      env.NODE_ENV === "development"
+        ? {
+            transport: {
+              target: "pino-pretty",
+              options: { colorize: true },
+            },
+          }
+        : true,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  // Настройка Zod валидатора и сериализатора
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  // Регистрация плагинов
+  app.register(cors, {
+    origin: env.CORS_ORIGIN,
+    credentials: true,
+  });
+
+  app.register(cookie, {
+    secret: env.JWT_SECRET,
+  });
+
+  // Централизованный обработчик ошибок
+  app.setErrorHandler(errorHandler);
+
+  // Healthcheck эндпоинт с типизированной схемой ответа
+  app.get(
+    "/health",
+    {
+      schema: {
+        response: {
+          200: z.object({
+            success: z.literal(true),
+            data: z.object({
+              status: z.literal("ok"),
+              uptime: z.number(),
+              timestamp: z.string(),
+            }),
+          }),
+        },
+      },
+    },
+    async () => {
+      return {
+        success: true,
+        data: {
+          status: "ok",
+          uptime: process.uptime(),
+          timestamp: new Date().toISOString(),
+        },
+      } as const;
+    },
+  );
+
+  app.addHook("onClose", async () => {
+    await pool.end(); // Закрываем пул соединений при завершении работы сервера
+  });
+
+  return app;
+}

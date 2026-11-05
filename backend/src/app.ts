@@ -7,6 +7,7 @@ import {
   ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
+import jwt from "@fastify/jwt";
 
 import { env } from "./config/env.js";
 import { errorHandler } from "./common/errors.js";
@@ -37,6 +38,14 @@ export function buildApp() {
 
   app.register(cookie, {
     secret: env.JWT_SECRET,
+  });
+
+  app.register(jwt, {
+    secret: env.JWT_SECRET,
+    cookie: {
+      cookieName: "token",
+      signed: false,
+    },
   });
 
   // Централизованный обработчик ошибок

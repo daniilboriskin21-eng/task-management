@@ -3,7 +3,7 @@ import { workspaces } from "./workspaces.js";
 
 export const tags = pgTable("tags", {
   id: uuid("id").defaultRandom().primaryKey(),
-  workspacesId: uuid("workspace_id")
+  workspaceId: uuid("workspace_id")
     .notNull()
     .references(() => workspaces.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 50 }).notNull(),

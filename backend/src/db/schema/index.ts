@@ -9,3 +9,5 @@ export * from './columns.js';
 export * from './tasks.js';
 export * from './tags.js';
 export * from './task-tags.js';
+
+export * from './relations.js';

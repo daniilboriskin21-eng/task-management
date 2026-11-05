@@ -12,6 +12,7 @@ import jwt from "@fastify/jwt";
 import { env } from "./config/env.js";
 import { errorHandler } from "./common/errors.js";
 import { pool } from "./db/index.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -50,6 +51,9 @@ export function buildApp() {
 
   // Централизованный обработчик ошибок
   app.setErrorHandler(errorHandler);
+
+  // Регистрируем роут auth
+  app.register(authRoutes, { prefix: '/api/v1/auth' });
 
   // Healthcheck эндпоинт с типизированной схемой ответа
   app.get(

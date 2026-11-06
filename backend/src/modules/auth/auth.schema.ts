@@ -1,4 +1,4 @@
-import { email, z } from "zod";
+import { z } from "zod";
 
 // Схема регистрации
 export const registerSchema = z.object({

@@ -8,7 +8,6 @@ import {
   userResponseSchema,
 } from "./auth.schema.js";
 import { authenticate } from "../../common/guards.js";
-import { request } from "node:http";
 
 // Общие настройки безопасности для сессионной куки
 const COOKIE_OPTIONS = {

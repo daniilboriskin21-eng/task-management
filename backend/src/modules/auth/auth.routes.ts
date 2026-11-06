@@ -7,6 +7,8 @@ import {
   registerSchema,
   userResponseSchema,
 } from "./auth.schema.js";
+import { authenticate } from "../../common/guards.js";
+import { request } from "node:http";
 
 // Общие настройки безопасности для сессионной куки
 const COOKIE_OPTIONS = {
@@ -45,7 +47,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       reply.setCookie("token", token, COOKIE_OPTIONS);
 
       return reply.status(201).send({
-        success: true,
+        success: true as const,
         data: user,
       });
     },
@@ -77,7 +79,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       reply.setCookie("token", token, COOKIE_OPTIONS);
 
       return reply.status(200).send({
-        success: true,
+        success: true as const,
         data: user,
       });
     },
@@ -108,11 +110,36 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       });
 
       return reply.status(200).send({
-        success: true,
+        success: true as const,
         data: {
           message: "Logged out successfully",
         },
       });
+    },
+  );
+
+  // 4. Получение профиля текущего пользователя (Сессия)
+  app.get(
+    "/me",
+    {
+      preHandler: [authenticate],
+      schema: {
+        response: {
+          200: z.object({
+            success: z.literal(true),
+            data: userResponseSchema,
+          }),
+        },
+      },
+    },
+    async (request) => {
+      // request.user гарантированно существует благодаря preHandler хуку authenticate
+      const user = await AuthService.getUserById(request.user.id);
+
+      return {
+        success: true as const,
+        data: user,
+      };
     },
   );
 };

@@ -13,7 +13,8 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./common/errors.js";
 import { pool } from "./db/index.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
-import { workspaceRoutes } from './modules/workspaces/workspace.routes.js';
+import { workspaceRoutes } from "./modules/workspaces/workspace.routes.js";
+import { projectRoutes } from "./modules/projects/projects.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -54,10 +55,15 @@ export function buildApp() {
   app.setErrorHandler(errorHandler);
 
   // Регистрируем роут auth
-  app.register(authRoutes, { prefix: '/api/v1/auth' });
+  app.register(authRoutes, { prefix: "/api/v1/auth" });
 
   // Регистрируем роут для воркспейсов
-  app.register(workspaceRoutes, { prefix: '/api/v1/workspaces' });
+  app.register(workspaceRoutes, { prefix: "/api/v1/workspaces" });
+
+  // Регистрируем роут для проектов внутри воркспейсов
+  app.register(projectRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/projects",
+  });
 
   // Healthcheck эндпоинт с типизированной схемой ответа
   app.get(

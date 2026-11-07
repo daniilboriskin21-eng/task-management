@@ -13,6 +13,7 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./common/errors.js";
 import { pool } from "./db/index.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { workspaceRoutes } from './modules/workspaces/workspace.routes.js';
 
 export function buildApp() {
   const app = Fastify({
@@ -54,6 +55,9 @@ export function buildApp() {
 
   // Регистрируем роут auth
   app.register(authRoutes, { prefix: '/api/v1/auth' });
+
+  // Регистрируем роут для воркспейсов
+  app.register(workspaceRoutes, { prefix: '/api/v1/workspaces' });
 
   // Healthcheck эндпоинт с типизированной схемой ответа
   app.get(

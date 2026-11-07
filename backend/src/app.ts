@@ -15,6 +15,7 @@ import { pool } from "./db/index.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { workspaceRoutes } from "./modules/workspaces/workspace.routes.js";
 import { projectRoutes } from "./modules/projects/projects.routes.js";
+import { boardRoutes } from "./modules/boards/boards.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -64,6 +65,9 @@ export function buildApp() {
   app.register(projectRoutes, {
     prefix: "/api/v1/workspaces/:workspaceId/projects",
   });
+
+  // Регистрируем роут для доски с задачами
+  app.register(boardRoutes, { prefix: "/api/v1/boards" });
 
   // Healthcheck эндпоинт с типизированной схемой ответа
   app.get(

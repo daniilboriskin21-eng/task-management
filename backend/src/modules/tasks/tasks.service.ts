@@ -15,7 +15,7 @@ import {
   NotFoundError,
 } from "../../common/errors.js";
 import { LexoRank } from "../../common/lexorank.js";
-import type { CreateTaskInput } from "./tasks.schema.js";
+import type { CreateTaskInput, UpdateTaskInput } from "./tasks.schema.js";
 
 export class TaskService {
   static async createTask(
@@ -199,5 +199,182 @@ export class TaskService {
         })),
       };
     });
+  }
+
+  // 2. Частичное обновление задачи
+  static async updateTask(
+    userId: string,
+    taskId: string,
+    input: UpdateTaskInput,
+  ) {
+    // Проверяем существование задачи и получаем проект/воркспейс
+    const task = await db.query.tasks.findFirst({
+      where: eq(tasks.id, taskId),
+      with: { project: true },
+    });
+
+    if (!task) {
+      throw new NotFoundError("Task not found");
+    }
+
+    // Проверяем доступ пользователя к воркспейсу
+    const membership = await db.query.workspaceMembers.findFirst({
+      where: and(
+        eq(workspaceMembers.workspaceId, task.project.workspaceId),
+        eq(workspaceMembers.userId, userId),
+      ),
+    });
+
+    if (!membership) {
+      throw new ForbiddenError("You do not have access to this task");
+    }
+
+    // Если обновляется исполнитель — проверяем его членство в воркспейсе
+    if (input.assigneeId) {
+      const assigneeMembership = await db.query.workspaceMembers.findFirst({
+        where: and(
+          eq(workspaceMembers.workspaceId, task.project.workspaceId),
+          eq(workspaceMembers.userId, input.assigneeId),
+        ),
+      });
+
+      if (!assigneeMembership) {
+        throw new BadRequestError(
+          "Assignee must be a member of this workspace",
+        );
+      }
+    }
+
+    // Если переданы теги — проверяем их принадлежность воркспейсу
+    if (input.tagIds && input.tagIds.length > 0) {
+      const existingTags = await db.query.tags.findMany({
+        where: and(
+          eq(tags.workspaceId, task.project.workspaceId),
+          inArray(tags.id, input.tagIds),
+        ),
+      });
+
+      if (existingTags.length !== input.tagIds.length) {
+        throw new BadRequestError(
+          "One or more tags not found in this workspace",
+        );
+      }
+    }
+
+    // Формируем объект обновлений для таблицы tasks
+    const updateValues: Partial<typeof tasks.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+
+    if (input.title !== undefined) updateValues.title = input.title;
+    if (input.description !== undefined)
+      updateValues.description = input.description;
+    if (input.priority !== undefined) updateValues.priority = input.priority;
+    if (input.dueDate !== undefined) {
+      updateValues.dueDate = input.dueDate ? new Date(input.dueDate) : null;
+    }
+    if (input.assigneeId !== undefined)
+      updateValues.assigneeId = input.assigneeId;
+
+    return await db.transaction(async (tx) => {
+      // Обновляем поля задачи, если они были переданы
+      if (Object.keys(updateValues).length > 1) {
+        await tx.update(tasks).set(updateValues).where(eq(tasks.id, taskId));
+      }
+
+      // Если передан список тегов — синхронизируем связующую таблицу
+      if (input.tagIds !== undefined) {
+        await tx.delete(taskTags).where(eq(taskTags.taskId, taskId));
+
+        if (input.tagIds.length > 0) {
+          await tx.insert(taskTags).values(
+            input.tagIds.map((tagId) => ({
+              taskId,
+              tagId,
+            })),
+          );
+        }
+      }
+
+      // Возвращаем актуальное состояние задачи
+      const updatedTask = await tx.query.tasks.findFirst({
+        where: eq(tasks.id, taskId),
+        with: {
+          assignee: {
+            columns: {
+              id: true,
+              name: true,
+              email: true,
+              avatarUrl: true,
+            },
+          },
+          taskTags: {
+            with: {
+              tag: true,
+            },
+          },
+        },
+      });
+
+      if (!updatedTask) {
+        throw new Error("Failed to load updated task");
+      }
+
+      return {
+        id: updatedTask.id,
+        projectId: updatedTask.projectId,
+        columnId: updatedTask.columnId,
+        number: updatedTask.number,
+        title: updatedTask.title,
+        description: updatedTask.description,
+        priority: updatedTask.priority,
+        position: updatedTask.position,
+        dueDate: updatedTask.dueDate ? updatedTask.dueDate.toISOString() : null,
+        assigneeId: updatedTask.assigneeId,
+        creatorId: updatedTask.creatorId,
+        createdAt: updatedTask.createdAt.toISOString(),
+        updatedAt: updatedTask.updatedAt.toISOString(),
+        assignee: updatedTask.assignee
+          ? {
+              id: updatedTask.assignee.id,
+              name: updatedTask.assignee.name,
+              email: updatedTask.assignee.email,
+              avatarUrl: updatedTask.assignee.avatarUrl,
+            }
+          : null,
+        tags: updatedTask.taskTags.map((tt) => ({
+          id: tt.tag.id,
+          name: tt.tag.name,
+          color: tt.tag.color,
+        })),
+      };
+    });
+  }
+
+  // 3. Удаление задачи
+  static async deleteTask(userId: string, taskId: string) {
+    const task = await db.query.tasks.findFirst({
+      where: eq(tasks.id, taskId),
+      with: { project: true },
+    });
+
+    if (!task) {
+      throw new NotFoundError("Task not found");
+    }
+
+    const membership = await db.query.workspaceMembers.findFirst({
+      where: and(
+        eq(workspaceMembers.workspaceId, task.project.workspaceId),
+        eq(workspaceMembers.userId, userId),
+      ),
+    });
+
+    if (!membership) {
+      throw new ForbiddenError("You do not have access to this task");
+    }
+
+    await db.delete(tasks).where(eq(tasks.id, taskId));
+
+    return { id: taskId };
   }
 }

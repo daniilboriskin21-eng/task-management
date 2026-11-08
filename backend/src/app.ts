@@ -16,7 +16,7 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { workspaceRoutes } from "./modules/workspaces/workspace.routes.js";
 import { projectRoutes } from "./modules/projects/projects.routes.js";
 import { boardRoutes } from "./modules/boards/boards.routes.js";
-import { boardTaskRoutes } from "./modules/tasks/tasks.routes.js";
+import { boardTaskRoutes, taskRoutes } from "./modules/tasks/tasks.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -72,6 +72,9 @@ export function buildApp() {
 
   // Регистрируем роут для задач доски
   app.register(boardTaskRoutes, { prefix: "/api/v1/boards/:boardId/tasks" });
+
+  // Регистрируем роут для операций с конкретной задачей
+  app.register(taskRoutes, { prefix: "/api/v1/tasks" });
 
   // Healthcheck эндпоинт с типизированной схемой ответа
   app.get(

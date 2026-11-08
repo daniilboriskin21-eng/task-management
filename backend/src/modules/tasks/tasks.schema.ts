@@ -60,3 +60,28 @@ export const taskResponseSchema = z.object({
 });
 
 export type TaskResponse = z.infer<typeof taskResponseSchema>;
+
+export const updateTaskSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Название не может быть пустым")
+      .max(255)
+      .optional(),
+    description: z.string().trim().nullable().optional(),
+    priority: taskPrioritySchema.optional(),
+    dueDate: z.string().datetime().nullable().optional(),
+    assigneeId: z
+      .string()
+      .uuid("Некорректный UUID исполнителя")
+      .nullable()
+      .optional(),
+    tagIds: z.array(z.string().uuid("Некорректный UUID тега")).optional(),
+  })
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "Тело запроса должно содержать хотя бы одно поле для обновления",
+  );
+
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

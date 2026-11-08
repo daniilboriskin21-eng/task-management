@@ -85,3 +85,21 @@ export const updateTaskSchema = z
   );
 
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+export const moveTaskSchema = z.object({
+  targetColumnId: z.string().uuid("Некорректный UUID целевой колонки"),
+  position: z
+    .string()
+    .trim()
+    .min(1, "Позиция не может быть пустой")
+    .max(100, "Позиция превышает лимит длины"),
+});
+
+export type MoveTaskInput = z.infer<typeof moveTaskSchema>;
+
+export const moveTaskResponseSchema = z.object({
+  id: z.string().uuid(),
+  columnId: z.string().uuid(),
+  position: z.string(),
+  updatedAt: z.string(),
+});

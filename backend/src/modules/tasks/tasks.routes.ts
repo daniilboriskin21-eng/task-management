@@ -6,6 +6,8 @@ import {
   createTaskSchema,
   taskResponseSchema,
   updateTaskSchema,
+  moveTaskSchema,
+  moveTaskResponseSchema,
 } from "./tasks.schema.js";
 
 export const boardTaskRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -77,6 +79,39 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
       };
     },
   );
+
+  // PATCH /api/v1/tasks/:taskId/move
+  app.patch(
+    "/:taskId/move",
+    {
+      schema: {
+        params: z.object({
+          taskId: z.string().uuid(),
+        }),
+        body: moveTaskSchema,
+        response: {
+          200: z.object({
+            success: z.literal(true),
+            data: moveTaskResponseSchema,
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const { taskId } = request.params;
+      const result = await TaskService.moveTask(
+        request.user.id,
+        taskId,
+        request.body,
+      );
+
+      return {
+        success: true as const,
+        data: result,
+      };
+    },
+  );
+
   // DELETE /api/v1/tasks/:taskId
   app.delete(
     "/:taskId",

@@ -15,7 +15,7 @@ import {
   NotFoundError,
 } from "../../common/errors.js";
 import { LexoRank } from "../../common/lexorank.js";
-import type { CreateTaskInput, UpdateTaskInput } from "./tasks.schema.js";
+import type { CreateTaskInput, UpdateTaskInput, MoveTaskInput } from "./tasks.schema.js";
 
 export class TaskService {
   static async createTask(
@@ -376,5 +376,80 @@ export class TaskService {
     await db.delete(tasks).where(eq(tasks.id, taskId));
 
     return { id: taskId };
+  }
+
+  // 4. Перемещение задачи DnD (изменение колонки и/или позиции LexoRank)
+  static async moveTask(
+    userId: string,
+    taskId: string,
+    input: MoveTaskInput,
+  ) {
+    // 1. Извлекаем задачу вместе с текущей колонкой и проектом
+    const task = await db.query.tasks.findFirst({
+      where: eq(tasks.id, taskId),
+      with: {
+        project: true,
+        column: true,
+      },
+    });
+
+    if (!task) {
+      throw new NotFoundError("Task not found");
+    }
+
+    // 2. Проверяем доступ пользователя к воркспейсу
+    const membership = await db.query.workspaceMembers.findFirst({
+      where: and(
+        eq(workspaceMembers.workspaceId, task.project.workspaceId),
+        eq(workspaceMembers.userId, userId),
+      ),
+    });
+
+    if (!membership) {
+      throw new ForbiddenError("You do not have access to this task");
+    }
+
+    // 3. Проверяем существование целевой колонки
+    const targetColumn = await db.query.columns.findFirst({
+      where: eq(columns.id, input.targetColumnId),
+    });
+
+    if (!targetColumn) {
+      throw new NotFoundError("Target column not found");
+    }
+
+    // 4. Проверяем, что целевая колонка принадлежит той же доске
+    if (targetColumn.boardId !== task.column.boardId) {
+      throw new BadRequestError(
+        "Target column does not belong to the same board",
+      );
+    }
+
+    // 5. Выполняем атомарный UPDATE ровно за один O(1) запрос
+    const [updatedTask] = await db
+      .update(tasks)
+      .set({
+        columnId: input.targetColumnId,
+        position: input.position,
+        updatedAt: new Date(),
+      })
+      .where(eq(tasks.id, taskId))
+      .returning({
+        id: tasks.id,
+        columnId: tasks.columnId,
+        position: tasks.position,
+        updatedAt: tasks.updatedAt,
+      });
+
+    if (!updatedTask) {
+      throw new Error("Failed to move task");
+    }
+
+    return {
+      id: updatedTask.id,
+      columnId: updatedTask.columnId,
+      position: updatedTask.position,
+      updatedAt: updatedTask.updatedAt.toISOString(),
+    };
   }
 }

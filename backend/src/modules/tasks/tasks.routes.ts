@@ -8,6 +8,7 @@ import {
   updateTaskSchema,
   moveTaskSchema,
   moveTaskResponseSchema,
+  getTasksFilterSchema,
 } from "./tasks.schema.js";
 
 export const boardTaskRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -42,6 +43,38 @@ export const boardTaskRoutes: FastifyPluginAsyncZod = async (app) => {
         success: true as const,
         data: task,
       });
+    },
+  );
+
+  // GET /api/v1/boards/:boardId/tasks
+  app.get(
+    "/",
+    {
+      schema: {
+        params: z.object({
+          boardId: z.string().uuid(),
+        }),
+        querystring: getTasksFilterSchema,
+        response: {
+          200: z.object({
+            success: z.literal(true),
+            data: z.array(taskResponseSchema),
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const { boardId } = request.params;
+      const tasks = await TaskService.getBoardTasks(
+        request.user.id,
+        boardId,
+        request.query,
+      );
+
+      return {
+        success: true as const,
+        data: tasks,
+      };
     },
   );
 };

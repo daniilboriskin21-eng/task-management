@@ -103,3 +103,34 @@ export const moveTaskResponseSchema = z.object({
   position: z.string(),
   updatedAt: z.string(),
 });
+
+export const getTasksFilterSchema = z.object({
+  search: z.string().trim().optional(),
+  priority: z
+    .union([z.array(taskPrioritySchema), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      if (Array.isArray(val)) return val;
+      return val
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => taskPrioritySchema.safeParse(s).success) as Array<
+        z.infer<typeof taskPrioritySchema>
+      >;
+    }),
+  assigneeId: z.string().uuid("Некорректный UUID исполнителя").optional(),
+  tagIds: z
+    .union([z.array(z.string().uuid()), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      if (Array.isArray(val)) return val;
+      return val
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => z.string().uuid().safeParse(s).success);
+    }),
+});
+
+export type GetTasksFilterInput = z.infer<typeof getTasksFilterSchema>;

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import {
   boards,
@@ -15,7 +15,12 @@ import {
   NotFoundError,
 } from "../../common/errors.js";
 import { LexoRank } from "../../common/lexorank.js";
-import type { CreateTaskInput, UpdateTaskInput, MoveTaskInput } from "./tasks.schema.js";
+import type {
+  CreateTaskInput,
+  UpdateTaskInput,
+  MoveTaskInput,
+  GetTasksFilterInput,
+} from "./tasks.schema.js";
 
 export class TaskService {
   static async createTask(
@@ -379,11 +384,7 @@ export class TaskService {
   }
 
   // 4. Перемещение задачи DnD (изменение колонки и/или позиции LexoRank)
-  static async moveTask(
-    userId: string,
-    taskId: string,
-    input: MoveTaskInput,
-  ) {
+  static async moveTask(userId: string, taskId: string, input: MoveTaskInput) {
     // 1. Извлекаем задачу вместе с текущей колонкой и проектом
     const task = await db.query.tasks.findFirst({
       where: eq(tasks.id, taskId),
@@ -451,5 +452,144 @@ export class TaskService {
       position: updatedTask.position,
       updatedAt: updatedTask.updatedAt.toISOString(),
     };
+  }
+
+  // 5. Выборка задач доски с динамической SQL-фильтрацией
+  static async getBoardTasks(
+    userId: string,
+    boardId: string,
+    filters: GetTasksFilterInput,
+  ) {
+    // 1. Проверяем доску и проект
+    const board = await db.query.boards.findFirst({
+      where: eq(boards.id, boardId),
+      with: { project: true },
+    });
+
+    if (!board) {
+      throw new NotFoundError("Board not found");
+    }
+
+    // 2. Проверяем членство пользователя в воркспейсе
+    const membership = await db.query.workspaceMembers.findFirst({
+      where: and(
+        eq(workspaceMembers.workspaceId, board.project.workspaceId),
+        eq(workspaceMembers.userId, userId),
+      ),
+    });
+
+    if (!membership) {
+      throw new ForbiddenError("You do not have access to this board");
+    }
+
+    // 3. Получаем список колонок этой доски
+    const boardColumns = await db
+      .select({ id: columns.id })
+      .from(columns)
+      .where(eq(columns.boardId, boardId));
+
+    const columnIds = boardColumns.map((c) => c.id);
+
+    // Если на доске нет колонок — задач быть не может
+    if (columnIds.length === 0) {
+      return [];
+    }
+
+    // 4. Динамически собираем массив условий для SQL WHERE
+    const conditions: (SQL | undefined)[] = [
+      inArray(tasks.columnId, columnIds),
+    ];
+
+    // 4.1 Поиск по названию или по номеру (поддерживает "42" и "DEV-42")
+    if (filters.search) {
+      const search = filters.search.trim();
+      const numberMatch = search.match(/^(?:[A-Za-z]+-)?(\d+)$/);
+
+      if (numberMatch && numberMatch[1]) {
+        const taskNum = parseInt(numberMatch[1], 10);
+        conditions.push(
+          or(ilike(tasks.title, `%${search}%`), eq(tasks.number, taskNum)),
+        );
+      } else {
+        conditions.push(ilike(tasks.title, `%${search}%`));
+      }
+    }
+
+    // 4.2 Фильтрация по приоритету (множественный выбор)
+    if (filters.priority && filters.priority.length > 0) {
+      conditions.push(inArray(tasks.priority, filters.priority));
+    }
+
+    // 4.3 Фильтрация по исполнителю
+    if (filters.assigneeId) {
+      conditions.push(eq(tasks.assigneeId, filters.assigneeId));
+    }
+
+    // 4.4 Фильтрация по тегам
+    if (filters.tagIds && filters.tagIds.length > 0) {
+      const matchingTaskTags = await db
+        .select({ taskId: taskTags.taskId })
+        .from(taskTags)
+        .where(inArray(taskTags.tagId, filters.tagIds));
+
+      const matchingTaskIds = matchingTaskTags.map((tt) => tt.taskId);
+
+      // Если ни у одной задачи нет этих тегов — сразу возвращаем пустой список
+      if (matchingTaskIds.length === 0) {
+        return [];
+      }
+
+      conditions.push(inArray(tasks.id, matchingTaskIds));
+    }
+
+    // 5. Выполняем запрос с сортировкой по позиции (LexoRank)
+    const tasksList = await db.query.tasks.findMany({
+      where: and(...conditions),
+      orderBy: (tasks, { asc }) => [asc(tasks.position)],
+      with: {
+        assignee: {
+          columns: {
+            id: true,
+            name: true,
+            email: true,
+            avatarUrl: true,
+          },
+        },
+        taskTags: {
+          with: {
+            tag: true,
+          },
+        },
+      },
+    });
+
+    return tasksList.map((task) => ({
+      id: task.id,
+      projectId: task.projectId,
+      columnId: task.columnId,
+      number: task.number,
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      position: task.position,
+      dueDate: task.dueDate ? task.dueDate.toISOString() : null,
+      assigneeId: task.assigneeId,
+      creatorId: task.creatorId,
+      createdAt: task.createdAt.toISOString(),
+      updatedAt: task.updatedAt.toISOString(),
+      assignee: task.assignee
+        ? {
+            id: task.assignee.id,
+            name: task.assignee.name,
+            email: task.assignee.email,
+            avatarUrl: task.assignee.avatarUrl,
+          }
+        : null,
+      tags: task.taskTags.map((tt) => ({
+        id: tt.tag.id,
+        name: tt.tag.name,
+        color: tt.tag.color,
+      })),
+    }));
   }
 }

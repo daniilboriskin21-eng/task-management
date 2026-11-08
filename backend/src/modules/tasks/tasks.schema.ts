@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const taskPrioritySchema = z.enum([
+  "none",
+  "low",
+  "medium",
+  "high",
+  "urgent",
+]);
+
+export const createTaskSchema = z.object({
+  columnId: z.string().uuid("Некорректный UUID колонки"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Название задачи обязательно")
+    .max(255, "Название не должно превышать 255 символов"),
+  description: z.string().trim().optional(),
+  priority: taskPrioritySchema.default("none"),
+  dueDate: z.string().datetime().optional().nullable(),
+  assigneeId: z
+    .string()
+    .uuid("Некорректный UUID исполнителя")
+    .optional()
+    .nullable(),
+  tagIds: z.array(z.string().uuid("Некорректный UUID тега")).optional(),
+});
+
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+
+export const tagResponseSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  color: z.string(),
+});
+
+export const assigneeResponseSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  email: z.string().email(),
+  avatarUrl: z.string().nullable(),
+});
+
+export const taskResponseSchema = z.object({
+  id: z.string().uuid(),
+  projectId: z.string().uuid(),
+  columnId: z.string().uuid(),
+  number: z.number(),
+  title: z.string(),
+  description: z.string().nullable(),
+  priority: taskPrioritySchema,
+  position: z.string(),
+  dueDate: z.string().nullable(),
+  assigneeId: z.string().uuid().nullable(),
+  creatorId: z.string().uuid(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  assignee: assigneeResponseSchema.nullable(),
+  tags: z.array(tagResponseSchema),
+});
+
+export type TaskResponse = z.infer<typeof taskResponseSchema>;

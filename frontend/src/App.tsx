@@ -1,29 +1,33 @@
-import { cn } from "@/shared/lib/utils";
-import { CheckCircle2 } from "lucide-react";
+import { Button } from '@/shared/ui/button'
+import { Plus, ArrowRight } from 'lucide-react'
 
 export function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div
-        className={cn(
-          "flex max-w-md items-center gap-4 rounded-lg border border-border bg-card p-6 shadow-sm",
-          "transition-all hover:shadow-md",
-        )}
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <CheckCircle2 className="h-6 w-6" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-card-foreground">
-            Tailwind CSS & Design System
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Базовая дизайн-система и утилита cn() успешно настроены.
-          </p>
-        </div>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Дизайн-система & Базовый UI
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Проверка вариантов кнопок на CVA и React 19
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Button>
+          <Plus />
+          Создать задачу
+        </Button>
+        <Button variant="secondary">Вторичная</Button>
+        <Button variant="outline">Контурная</Button>
+        <Button variant="ghost">Ghost кнопка</Button>
+        <Button variant="destructive">Удалить</Button>
+        <Button size="icon" variant="outline">
+          <ArrowRight />
+        </Button>
       </div>
     </div>
-  );
+  )
 }
 
-export default App;
+export default App

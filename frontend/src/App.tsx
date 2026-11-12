@@ -1,51 +1,46 @@
-import { Button } from "@/shared/ui/button";
-import { useUIStore, type Theme } from "@/shared/stores/ui.store";
-import { Moon, Sun, Laptop, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Input } from "@/shared/ui/input";
+import { Badge } from "@/shared/ui/badge";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { Search } from "lucide-react";
 
 export function App() {
-  const theme = useUIStore((state) => state.theme);
-  const setTheme = useUIStore((state) => state.setTheme);
-  const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
-  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
-
-  const themes: { value: Theme; label: string; icon: React.ReactNode }[] = [
-    { value: "light", label: "Светлая", icon: <Sun /> },
-    { value: "dark", label: "Тёмная", icon: <Moon /> },
-    { value: "system", label: "Системная", icon: <Laptop /> },
-  ];
-
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Zustand UI Store & ThemeProvider
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Текущая тема:{" "}
-          <span className="font-mono text-foreground">{theme}</span> | Сайдбар:{" "}
-          <span className="font-mono text-foreground">
-            {sidebarCollapsed ? "свернут" : "развернут"}
-          </span>
-        </p>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-8">
+      {/* 1. Проверка Input */}
+      <div className="w-full max-w-sm space-y-2">
+        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          Поиск по доске
+        </label>
+        <div className="relative">
+          <Input
+            placeholder="Найти задачу (например: ENG-12)..."
+            className="pr-9"
+          />
+          <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {themes.map((item) => (
-          <Button
-            key={item.value}
-            variant={theme === item.value ? "default" : "outline"}
-            onClick={() => setTheme(item.value)}
-          >
-            {item.icon}
-            {item.label}
-          </Button>
-        ))}
+      {/* 2. Проверка Badge */}
+      <div className="flex items-center gap-2">
+        <Badge variant="destructive">Urgent</Badge>
+        <Badge variant="default">High</Badge>
+        <Badge variant="secondary">Medium</Badge>
+        <Badge variant="outline">Low</Badge>
       </div>
 
-      <Button variant="secondary" onClick={toggleSidebar}>
-        {sidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        Переключить состояние сайдбара
-      </Button>
+      {/* 3. Проверка Skeleton (имитация карточки задачи при загрузке) */}
+      <div className="w-full max-w-sm space-y-3 rounded-lg border border-border p-4 bg-card">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </div>
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+        <div className="flex items-center justify-between pt-2">
+          <Skeleton className="h-6 w-6 rounded-full" />
+          <Skeleton className="h-3 w-16" />
+        </div>
+      </div>
     </div>
   );
 }

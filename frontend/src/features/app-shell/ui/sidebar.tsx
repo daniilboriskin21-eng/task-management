@@ -22,6 +22,7 @@ import {
   Sparkles,
   LogOut,
 } from "lucide-react";
+import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 
 interface NavItem {
@@ -44,6 +45,7 @@ const projects = [
 ];
 
 export function Sidebar() {
+  const { user, logout } = useAuth();
   const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
 
   return (
@@ -180,14 +182,18 @@ export function Sidebar() {
               )}
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src="https://github.com/shadcn.png" />
-                <AvatarFallback>JD</AvatarFallback>
+                {user?.avatarUrl && <AvatarImage src={user.avatarUrl} />}
+                <AvatarFallback>
+                  {user?.name ? user.name.slice(0, 2).toUpperCase() : "TM"}
+                </AvatarFallback>
               </Avatar>
               {!sidebarCollapsed && (
                 <div className="flex flex-1 flex-col items-start overflow-hidden text-left">
-                  <span className="truncate text-sm font-medium">Даниил</span>
+                  <span className="truncate text-sm font-medium">
+                    {user?.name || "Гость"}
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    daniil@taskflow.dev
+                    {user?.email || "Не авторизован"}
                   </span>
                 </div>
               )}
@@ -199,7 +205,10 @@ export function Sidebar() {
               <Settings className="mr-2 h-4 w-4" /> Настройки профиля
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+            <DropdownMenuItem
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+              onClick={() => logout()}
+            >
               <LogOut className="mr-2 h-4 w-4" /> Выйти
             </DropdownMenuItem>
           </DropdownMenuContent>

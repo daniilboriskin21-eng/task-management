@@ -1,3 +1,11 @@
-export * from "./model/types";
-export { taskApi } from "./api/task.api";
 export { TaskCard } from "./ui/task-card";
+export { taskApi } from "./api/task.api";
+export { useBoardTasks } from "./model/use-board-tasks";
+export type {
+  Task,
+  TaskPriority,
+  TaskFilters,
+  CreateTaskDto,
+  UpdateTaskDto,
+  MoveTaskDto,
+} from "./model/types";

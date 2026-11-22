@@ -1,0 +1,109 @@
+import * as React from "react";
+import { useBoard, BoardColumn, type Column } from "@/entities/board";
+import { useBoardTasks, TaskCard, type Task } from "@/entities/task";
+import { BoardSkeleton } from "./board-skeleton";
+import { AlertCircle } from "lucide-react";
+
+interface BoardViewProps {
+  boardId: string;
+  projectKey?: string;
+  onTaskClick?: (task: Task) => void;
+  onAddTaskClick?: (columnId: string) => void;
+}
+
+export function BoardView({
+  boardId,
+  projectKey = "TASK",
+  onTaskClick,
+  onAddTaskClick,
+}: BoardViewProps) {
+  // 1. Загрузка колонок доски и задач
+  const {
+    data: board,
+    isLoading: isBoardLoading,
+    isError: isBoardError,
+  } = useBoard(boardId);
+
+  const {
+    data: tasks = [],
+    isLoading: isTasksLoading,
+    isError: isTasksError,
+  } = useBoardTasks(boardId);
+
+  // 2. Группировка задач по колонкам и сортировка по Lexorank (position ASC)
+  const columnsWithTasks = React.useMemo(() => {
+    if (!board?.columns) return [];
+
+    // Группируем задачи по columnId
+    const taskMap = new Map<string, Task[]>();
+    for (const task of tasks) {
+      const list = taskMap.get(task.columnId) || [];
+      list.push(task);
+      taskMap.set(task.columnId, list);
+    }
+
+    // Сортируем колонки по их позиции (если бэкенд ещё не отсортировал)
+    const sortedColumns = [...board.columns].sort((a, b) =>
+      a.position.localeCompare(b.position),
+    );
+
+    return sortedColumns.map((column: Column) => {
+      const columnTasks = taskMap.get(column.id) || [];
+      const sortedTasks = [...columnTasks].sort((a, b) =>
+        a.position.localeCompare(b.position),
+      );
+
+      return {
+        column,
+        tasks: sortedTasks,
+      };
+    });
+  }, [board, tasks]);
+
+  // 3. Состояние загрузки
+  if (isBoardLoading || isTasksLoading) {
+    return <BoardSkeleton />;
+  }
+
+  // 4. Состояние ошибки
+  if (isBoardError || isTasksError || !board) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl border border-dashed border-border bg-card/30">
+        <AlertCircle className="h-10 w-10 text-muted-foreground/60 mb-3" />
+        <h3 className="font-semibold text-lg">Не удалось загрузить доску</h3>
+        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+          Проверьте подключение к серверу или корректность идентификатора доски.
+        </p>
+      </div>
+    );
+  }
+
+  // 5. Рендеринг колонок доски
+  return (
+    <div className="flex items-start gap-5 overflow-x-auto pb-4 pt-1 select-none">
+      {columnsWithTasks.map(({ column, tasks: colTasks }) => (
+        <BoardColumn
+          key={column.id}
+          column={column}
+          count={colTasks.length}
+          onAddTaskClick={() => onAddTaskClick?.(column.id)}
+        >
+          {colTasks.length === 0 ? (
+            <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground/60">
+              Нет задач
+            </div>
+          ) : (
+            colTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                projectKey={projectKey}
+                onClick={() => onTaskClick?.(task)}
+              />
+            ))
+          )}
+        </BoardColumn>
+      ))}
+    </div>
+  );
+}

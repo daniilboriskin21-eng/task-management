@@ -1,12 +1,14 @@
 import * as React from "react";
 import { useBoard, BoardColumn, type Column } from "@/entities/board";
-import { useBoardTasks, TaskCard, type Task } from "@/entities/task";
+import { useBoardTasks, TaskCard, type Task, type TaskFilters } from "@/entities/task";
 import { BoardSkeleton } from "./board-skeleton";
 import { AlertCircle } from "lucide-react";
+
 
 interface BoardViewProps {
   boardId: string;
   projectKey?: string;
+  filters?: TaskFilters;
   onTaskClick?: (task: Task) => void;
   onAddTaskClick?: (columnId: string) => void;
 }
@@ -14,6 +16,7 @@ interface BoardViewProps {
 export function BoardView({
   boardId,
   projectKey = "TASK",
+  filters = {},
   onTaskClick,
   onAddTaskClick,
 }: BoardViewProps) {
@@ -28,7 +31,7 @@ export function BoardView({
     data: tasks = [],
     isLoading: isTasksLoading,
     isError: isTasksError,
-  } = useBoardTasks(boardId);
+  } = useBoardTasks(boardId, filters);
 
   // 2. Группировка задач по колонкам и сортировка по Lexorank (position ASC)
   const columnsWithTasks = React.useMemo(() => {

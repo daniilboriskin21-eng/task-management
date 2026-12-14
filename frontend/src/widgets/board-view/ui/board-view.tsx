@@ -1,14 +1,21 @@
 import * as React from "react";
 import { useBoard, BoardColumn, type Column } from "@/entities/board";
-import { useBoardTasks, TaskCard, type Task, type TaskFilters } from "@/entities/task";
+import {
+  useBoardTasks,
+  TaskCard,
+  type Task,
+  type TaskFilters,
+} from "@/entities/task";
 import { BoardSkeleton } from "./board-skeleton";
+import { BoardListView } from "./board-list-view";
+import type { BoardViewMode } from "./board-view-switcher";
 import { AlertCircle } from "lucide-react";
-
 
 interface BoardViewProps {
   boardId: string;
   projectKey?: string;
   filters?: TaskFilters;
+  viewMode?: BoardViewMode;
   onTaskClick?: (task: Task) => void;
   onAddTaskClick?: (columnId: string) => void;
 }
@@ -17,6 +24,7 @@ export function BoardView({
   boardId,
   projectKey = "TASK",
   filters = {},
+  viewMode = "kanban",
   onTaskClick,
   onAddTaskClick,
 }: BoardViewProps) {
@@ -37,7 +45,6 @@ export function BoardView({
   const columnsWithTasks = React.useMemo(() => {
     if (!board?.columns) return [];
 
-    // Группируем задачи по columnId
     const taskMap = new Map<string, Task[]>();
     for (const task of tasks) {
       const list = taskMap.get(task.columnId) || [];
@@ -45,7 +52,6 @@ export function BoardView({
       taskMap.set(task.columnId, list);
     }
 
-    // Сортируем колонки по их позиции (если бэкенд ещё не отсортировал)
     const sortedColumns = [...board.columns].sort((a, b) =>
       a.position.localeCompare(b.position),
     );
@@ -81,7 +87,19 @@ export function BoardView({
     );
   }
 
-  // 5. Рендеринг колонок доски
+  // 5. Представление «Список»
+  if (viewMode === "list") {
+    return (
+      <BoardListView
+        columnsWithTasks={columnsWithTasks}
+        projectKey={projectKey}
+        onTaskClick={onTaskClick}
+        onAddTaskClick={onAddTaskClick}
+      />
+    );
+  }
+
+  // 6. Представление «Канбан-доска»
   return (
     <div className="flex items-start gap-5 overflow-x-auto pb-4 pt-1 select-none">
       {columnsWithTasks.map(({ column, tasks: colTasks }) => (

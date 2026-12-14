@@ -1,8 +1,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
-import { Badge } from "@/shared/ui/badge";
 import { formatDueDate } from "@/shared/lib/date";
-import type { Task, TaskPriority } from "../model/types";
-import { AlertCircle, Calendar, Flame, Signal, Minus } from "lucide-react";
+import type { Task } from "../model/types";
+import { TaskPriorityBadge } from "./task-priority-badge";
+import { Calendar } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 interface TaskCardProps {
@@ -12,29 +12,12 @@ interface TaskCardProps {
   className?: string;
 }
 
-const priorityConfig: Record<
-  TaskPriority,
-  {
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    variant: "destructive" | "default" | "secondary" | "outline";
-  }
-> = {
-  urgent: { label: "Urgent", icon: Flame, variant: "destructive" },
-  high: { label: "High", icon: AlertCircle, variant: "default" },
-  medium: { label: "Medium", icon: Signal, variant: "secondary" },
-  low: { label: "Low", icon: Minus, variant: "outline" },
-  none: { label: "None", icon: Minus, variant: "outline" },
-};
-
 export function TaskCard({
   task,
   projectKey = "TASK",
   onClick,
   className,
 }: TaskCardProps) {
-  const priority = priorityConfig[task.priority] || priorityConfig.none;
-  const PriorityIcon = priority.icon;
   const dueDateInfo = formatDueDate(task.dueDate);
 
   return (
@@ -51,15 +34,7 @@ export function TaskCard({
         <span className="font-mono text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
           {projectKey}-{task.number}
         </span>
-        {task.priority !== "none" && (
-          <Badge
-            variant={priority.variant}
-            className="flex items-center gap-1 text-[10px] px-1.5 py-0 font-medium"
-          >
-            <PriorityIcon className="h-3 w-3" />
-            <span>{priority.label}</span>
-          </Badge>
-        )}
+        <TaskPriorityBadge priority={task.priority} />
       </div>
 
       {/* 2. Заголовок задачи */}

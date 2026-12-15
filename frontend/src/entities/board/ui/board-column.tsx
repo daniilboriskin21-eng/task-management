@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import {
@@ -12,9 +12,11 @@ import { Plus, MoreHorizontal, Edit2, Trash2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 interface BoardColumnProps {
+  ref?: React.Ref<HTMLDivElement>;
   column: Column;
   count: number;
   children: React.ReactNode;
+  isDraggedOver?: boolean;
   onAddTaskClick?: () => void;
   onEditColumnClick?: () => void;
   onDeleteColumnClick?: () => void;
@@ -22,9 +24,11 @@ interface BoardColumnProps {
 }
 
 export function BoardColumn({
+  ref,
   column,
   count,
   children,
+  isDraggedOver = false,
   onAddTaskClick,
   onEditColumnClick,
   onDeleteColumnClick,
@@ -32,8 +36,11 @@ export function BoardColumn({
 }: BoardColumnProps) {
   return (
     <div
+      ref={ref}
       className={cn(
-        "flex flex-col w-80 shrink-0 rounded-xl border border-border bg-card/60 backdrop-blur-sm shadow-sm",
+        "flex flex-col w-80 shrink-0 rounded-xl border border-border bg-card/60 backdrop-blur-sm shadow-sm transition-colors duration-150",
+        isDraggedOver &&
+          "border-primary/60 bg-primary/5 ring-1 ring-primary/20",
         className,
       )}
     >

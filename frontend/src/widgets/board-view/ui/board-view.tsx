@@ -1,11 +1,12 @@
 import * as React from "react";
-import { useBoard, BoardColumn, type Column } from "@/entities/board";
+import { useBoard, type Column } from "@/entities/board";
+import { useBoardTasks, type Task, type TaskFilters } from "@/entities/task";
 import {
-  useBoardTasks,
-  TaskCard,
-  type Task,
-  type TaskFilters,
-} from "@/entities/task";
+  DraggableTaskCard,
+  DroppableBoardColumn,
+  useBoardDnd,
+  type TaskMoveResult,
+} from "@/features/board-dnd";
 import { BoardSkeleton } from "./board-skeleton";
 import { BoardListView } from "./board-list-view";
 import type { BoardViewMode } from "./board-view-switcher";
@@ -18,6 +19,13 @@ interface BoardViewProps {
   viewMode?: BoardViewMode;
   onTaskClick?: (task: Task) => void;
   onAddTaskClick?: (columnId: string) => void;
+  onMoveTask?: (move: TaskMoveResult) => void;
+}
+
+function comparePositions(a: { position: string }, b: { position: string }) {
+  if (a.position < b.position) return -1;
+  if (a.position > b.position) return 1;
+  return 0;
 }
 
 export function BoardView({
@@ -27,6 +35,7 @@ export function BoardView({
   viewMode = "kanban",
   onTaskClick,
   onAddTaskClick,
+  onMoveTask,
 }: BoardViewProps) {
   // 1. Загрузка колонок доски и задач
   const {
@@ -52,15 +61,11 @@ export function BoardView({
       taskMap.set(task.columnId, list);
     }
 
-    const sortedColumns = [...board.columns].sort((a, b) =>
-      a.position.localeCompare(b.position),
-    );
+    const sortedColumns = [...board.columns].sort(comparePositions);
 
     return sortedColumns.map((column: Column) => {
       const columnTasks = taskMap.get(column.id) || [];
-      const sortedTasks = [...columnTasks].sort((a, b) =>
-        a.position.localeCompare(b.position),
-      );
+      const sortedTasks = [...columnTasks].sort(comparePositions);
 
       return {
         column,
@@ -69,12 +74,18 @@ export function BoardView({
     });
   }, [board, tasks]);
 
-  // 3. Состояние загрузки
+  // 3. Глобальный монитор Drag-and-Drop
+  useBoardDnd({
+    columnsWithTasks,
+    onMoveTask,
+  });
+
+  // 4. Состояние загрузки
   if (isBoardLoading || isTasksLoading) {
     return <BoardSkeleton />;
   }
 
-  // 4. Состояние ошибки
+  // 5. Состояние ошибки
   if (isBoardError || isTasksError || !board) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl border border-dashed border-border bg-card/30">
@@ -87,7 +98,7 @@ export function BoardView({
     );
   }
 
-  // 5. Представление «Список»
+  // 6. Представление «Список»
   if (viewMode === "list") {
     return (
       <BoardListView
@@ -99,11 +110,11 @@ export function BoardView({
     );
   }
 
-  // 6. Представление «Канбан-доска»
+  // 7. Представление «Канбан-доска» с поддержкой DnD
   return (
     <div className="flex items-start gap-5 overflow-x-auto pb-4 pt-1 select-none">
       {columnsWithTasks.map(({ column, tasks: colTasks }) => (
-        <BoardColumn
+        <DroppableBoardColumn
           key={column.id}
           column={column}
           count={colTasks.length}
@@ -115,7 +126,7 @@ export function BoardView({
             </div>
           ) : (
             colTasks.map((task) => (
-              <TaskCard
+              <DraggableTaskCard
                 key={task.id}
                 task={task}
                 projectKey={projectKey}
@@ -123,7 +134,7 @@ export function BoardView({
               />
             ))
           )}
-        </BoardColumn>
+        </DroppableBoardColumn>
       ))}
     </div>
   );

@@ -1,6 +1,11 @@
 import * as React from "react";
 import { useBoard, type Column } from "@/entities/board";
-import { useBoardTasks, type Task, type TaskFilters } from "@/entities/task";
+import {
+  useBoardTasks,
+  useMoveTask,
+  type Task,
+  type TaskFilters,
+} from "@/entities/task";
 import {
   DraggableTaskCard,
   DroppableBoardColumn,
@@ -74,10 +79,24 @@ export function BoardView({
     });
   }, [board, tasks]);
 
+  const { mutate: moveTask } = useMoveTask(boardId);
+
+  const handleMoveTask = React.useCallback(
+    (move: TaskMoveResult) => {
+      moveTask({
+        taskId: move.taskId,
+        targetColumnId: move.targetColumnId,
+        position: move.position,
+      });
+      onMoveTask?.(move);
+    },
+    [moveTask, onMoveTask],
+  );
+
   // 3. Глобальный монитор Drag-and-Drop
   useBoardDnd({
     columnsWithTasks,
-    onMoveTask,
+    onMoveTask: handleMoveTask,
   });
 
   // 4. Состояние загрузки

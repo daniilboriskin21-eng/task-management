@@ -29,14 +29,14 @@ export interface CreateTaskDto {
   title: string;
   description?: string;
   priority?: TaskPriority;
-  assigneeId?: string;
-  dueDate?: string;
+  assigneeId?: string | null;
+  dueDate?: string | null;
   position?: string;
 }
 
 export interface UpdateTaskDto {
   title?: string;
-  description?: string;
+  description?: string | null;
   priority?: TaskPriority;
   assigneeId?: string | null;
   dueDate?: string | null;

@@ -7,11 +7,17 @@ import {
   type BoardViewMode,
 } from "@/widgets/board-view";
 import { TaskFiltersBar, useTaskFilters } from "@/features/task-filters";
+import { CreateTaskDialog } from "@/features/task-create";
+import { useUIStore } from "@/shared/stores/ui.store";
+
+const DEMO_BOARD_ID = "board-1";
 
 export function BoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get("view");
   const viewMode: BoardViewMode = viewParam === "list" ? "list" : "kanban";
+
+  const openCreateTaskModal = useUIStore((state) => state.openCreateTaskModal);
 
   const {
     search,
@@ -28,7 +34,7 @@ export function BoardPage() {
       (prev) => {
         const next = new URLSearchParams(prev);
         if (mode === "kanban") {
-          next.delete("view"); // kanban — режим по умолчанию, держим URL чистым
+          next.delete("view");
         } else {
           next.set("view", mode);
         }
@@ -46,12 +52,12 @@ export function BoardPage() {
             Sprint 1: Инфраструктура & Сеть
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Канбан-доска, список задач, URL-фильтры и сессия через Cookie.
+            Канбан-доска, список задач, Drag-and-Drop и Optimistic UI.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
-            <CheckCircle2 className="h-3 w-3" /> F1–F3: Готово к DnD
+            <CheckCircle2 className="h-3 w-3" /> F4: DnD готов
           </Badge>
         </div>
       </div>
@@ -71,13 +77,17 @@ export function BoardPage() {
         <BoardViewSwitcher value={viewMode} onChange={handleViewChange} />
       </div>
 
-      {/* Виджет доски (Kanban или List в зависимости от viewMode) */}
+      {/* Виджет доски */}
       <BoardView
-        boardId="board-1"
+        boardId={DEMO_BOARD_ID}
         projectKey="ENG"
         filters={filters}
         viewMode={viewMode}
+        onAddTaskClick={(columnId) => openCreateTaskModal(columnId)}
       />
+
+      {/* Диалог создания задачи */}
+      <CreateTaskDialog boardId={DEMO_BOARD_ID} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   tags,
   taskTags,
 } from "./schema/index.js";
+import argon2 from "argon2";
 
 async function seed() {
   console.log("🌱 Starting database seeding...");
@@ -29,13 +30,12 @@ async function seed() {
 
     // 2. Создаем демо-пользователя
     console.log("👤 Creating demo user...");
+    const passwordHash = await argon2.hash("demo12345");
     const [user] = await db
       .insert(users)
       .values({
         email: "demo@example.com",
-        // Заглушка хэша пароля (полноценный Argon2 подключим на этапе B3)
-        passwordHash:
-          "$argon2id$v=19$m=65536,t=3,p=4$mockpasswordhashforseeding",
+        passwordHash,
         name: "Alex Developer",
         avatarUrl:
           "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100",
@@ -251,7 +251,7 @@ async function seed() {
 
     console.log("✅ Seeding completed successfully!");
     console.log(`Summary:
-    - 1 User (demo@example.com)
+    - 1 User (demo@example.com / demo12345)
     - 1 Workspace (Acme Corp)
     - 1 Project (DEV)
     - 1 Board (Sprint Board) with 3 Columns

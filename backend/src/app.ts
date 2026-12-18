@@ -15,7 +15,10 @@ import { pool } from "./db/index.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { workspaceRoutes } from "./modules/workspaces/workspace.routes.js";
 import { projectRoutes } from "./modules/projects/projects.routes.js";
-import { boardRoutes } from "./modules/boards/boards.routes.js";
+import {
+  boardRoutes,
+  projectBoardRoutes,
+} from "./modules/boards/boards.routes.js";
 import { boardTaskRoutes, taskRoutes } from "./modules/tasks/tasks.routes.js";
 
 export function buildApp() {
@@ -69,6 +72,11 @@ export function buildApp() {
 
   // Регистрируем роут для доски с задачами
   app.register(boardRoutes, { prefix: "/api/v1/boards" });
+
+  // Регистрируем роут для списка/создания досок внутри проекта
+  app.register(projectBoardRoutes, {
+    prefix: "/api/v1/projects/:projectId/boards",
+  });
 
   // Регистрируем роут для задач доски
   app.register(boardTaskRoutes, { prefix: "/api/v1/boards/:boardId/tasks" });

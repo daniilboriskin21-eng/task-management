@@ -30,6 +30,7 @@ export function TaskCard({
   return (
     <div
       ref={ref}
+      data-task-title={task.title}
       onClick={onClick}
       className={cn(
         "group relative flex flex-col gap-2 rounded-lg border border-border bg-card p-3 shadow-sm",

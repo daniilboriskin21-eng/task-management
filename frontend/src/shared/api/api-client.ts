@@ -20,9 +20,9 @@ export async function apiClient<T>(
   const { body, headers, ...customConfig } = options;
 
   const config: RequestInit = {
-    method: customConfig.method || (body ? "POST" : "GET"),
+    method: customConfig.method || (body !== undefined ? "POST" : "GET"),
     headers: {
-      "Content-Type": "application/json",
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
     credentials: "include", // Обязательно для передачи JWT из HttpOnly Cookie

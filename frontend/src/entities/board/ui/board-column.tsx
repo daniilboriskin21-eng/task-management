@@ -37,6 +37,7 @@ export function BoardColumn({
   return (
     <div
       ref={ref}
+      data-column-name={column.name}
       className={cn(
         "flex flex-col w-80 shrink-0 rounded-xl border border-border bg-card/60 backdrop-blur-sm shadow-sm transition-colors duration-150",
         isDraggedOver &&

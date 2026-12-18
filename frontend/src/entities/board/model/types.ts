@@ -6,11 +6,14 @@ export interface Column {
   createdAt: string;
 }
 
-export interface Board {
+export interface BoardSummary {
   id: string;
   projectId: string;
   name: string;
-  columns: Column[];
   createdAt: string;
-  updatedAt: string;
+}
+
+export interface Board extends BoardSummary {
+  columns: Column[];
+  updatedAt?: string;
 }

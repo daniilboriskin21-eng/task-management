@@ -1,6 +1,3 @@
-/**
- * Единая фабрика Query Keys для предсказуемого управления кэшем TanStack Query
- */
 export const authKeys = {
   all: ["auth"] as const,
   me: () => [...authKeys.all, "me"] as const,
@@ -14,12 +11,13 @@ export const workspaceKeys = {
 
 export const projectKeys = {
   all: ["projects"] as const,
-  list: (workspaceSlug: string) =>
-    [...projectKeys.all, "list", workspaceSlug] as const,
+  list: (workspaceId: string) =>
+    [...projectKeys.all, "list", workspaceId] as const,
 };
 
 export const boardKeys = {
   all: ["boards"] as const,
+  list: (projectId: string) => [...boardKeys.all, "list", projectId] as const,
   detail: (boardId: string) => [...boardKeys.all, "detail", boardId] as const,
 };
 

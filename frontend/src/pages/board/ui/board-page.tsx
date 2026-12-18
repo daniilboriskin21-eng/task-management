@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/shared/ui/badge";
 import { CheckCircle2 } from "lucide-react";
@@ -8,12 +9,16 @@ import {
 } from "@/widgets/board-view";
 import { TaskFiltersBar, useTaskFilters } from "@/features/task-filters";
 import { CreateTaskDialog } from "@/features/task-create";
+import { TaskDetailModal } from "@/features/task-details";
 import { useUIStore } from "@/shared/stores/ui.store";
 
 const DEMO_BOARD_ID = "board-1";
 
 export function BoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(
+    null,
+  );
   const viewParam = searchParams.get("view");
   const viewMode: BoardViewMode = viewParam === "list" ? "list" : "kanban";
 
@@ -83,11 +88,21 @@ export function BoardPage() {
         projectKey="ENG"
         filters={filters}
         viewMode={viewMode}
+        onTaskClick={(task) => setSelectedTaskId(task.id)}
         onAddTaskClick={(columnId) => openCreateTaskModal(columnId)}
       />
 
       {/* Диалог создания задачи */}
       <CreateTaskDialog boardId={DEMO_BOARD_ID} />
+
+      {/* Детальный просмотр и редактирование задачи */}
+      <TaskDetailModal
+        boardId={DEMO_BOARD_ID}
+        projectKey="ENG"
+        taskId={selectedTaskId}
+        filters={filters}
+        onClose={() => setSelectedTaskId(null)}
+      />
     </div>
   );
 }

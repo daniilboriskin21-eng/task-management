@@ -10,6 +10,7 @@ interface UIState {
   mobileSidebarOpen: boolean;
   createTaskOpen: boolean;
   createTaskColumnId: string | null;
+  activeWorkspaceId: string | null;
   setTheme: (theme: Theme) => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -17,6 +18,7 @@ interface UIState {
   setMobileSidebarOpen: (open: boolean) => void;
   openCreateTaskModal: (columnId?: string) => void;
   closeCreateTaskModal: () => void;
+  setActiveWorkspaceId: (workspaceId: string | null) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -28,6 +30,7 @@ export const useUIStore = create<UIState>()(
       mobileSidebarOpen: false,
       createTaskOpen: false,
       createTaskColumnId: null,
+      activeWorkspaceId: null,
 
       setTheme: (theme) => set({ theme }),
       toggleSidebar: () =>
@@ -45,12 +48,15 @@ export const useUIStore = create<UIState>()(
           createTaskOpen: false,
           createTaskColumnId: null,
         }),
+      setActiveWorkspaceId: (workspaceId) =>
+        set({ activeWorkspaceId: workspaceId }),
     }),
     {
       name: "task-management-ui",
       partialize: (state) => ({
         theme: state.theme,
         sidebarCollapsed: state.sidebarCollapsed,
+        activeWorkspaceId: state.activeWorkspaceId,
       }),
     },
   ),

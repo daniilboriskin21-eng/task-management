@@ -1,8 +1,10 @@
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
-import { Badge } from "@/shared/ui/badge";
-import { CheckCircle2 } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useWorkspaces, useCreateWorkspace } from "@/entities/workspace";
+import { useWorkspaceProjects, useCreateProject } from "@/entities/project";
+import { useBoard, useProjectBoards } from "@/entities/board";
 import {
+  BoardSkeleton,
   BoardView,
   BoardViewSwitcher,
   type BoardViewMode,
@@ -12,10 +14,13 @@ import { CreateTaskDialog } from "@/features/task-create";
 import { TaskDetailModal } from "@/features/task-details";
 import { useUIStore } from "@/shared/stores/ui.store";
 import { useBoardShortcuts } from "@/shared/lib/use-board-shortcuts";
-
-const DEMO_BOARD_ID = "board-1";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { CheckCircle2, FolderPlus, Plus } from "lucide-react";
 
 export function BoardPage() {
+  const navigate = useNavigate();
+  const { boardId: routeBoardId } = useParams<{ boardId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(
     null,
@@ -27,6 +32,36 @@ export function BoardPage() {
 
   const createTaskOpen = useUIStore((state) => state.createTaskOpen);
   const openCreateTaskModal = useUIStore((state) => state.openCreateTaskModal);
+  const activeWorkspaceId = useUIStore((state) => state.activeWorkspaceId);
+  const setActiveWorkspaceId = useUIStore(
+    (state) => state.setActiveWorkspaceId,
+  );
+
+  // 1. Загружаем воркспейсы -> проекты -> доски
+  const { data: workspaces = [], isLoading: isWorkspacesLoading } =
+    useWorkspaces();
+  const activeWorkspace =
+    workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
+
+  const { data: projects = [], isLoading: isProjectsLoading } =
+    useWorkspaceProjects(activeWorkspace?.id ?? "");
+  const firstProject = projects[0] ?? null;
+
+  const { data: boards = [], isLoading: isBoardsLoading } = useProjectBoards(
+    firstProject?.id ?? "",
+  );
+
+  const resolvedBoardId = routeBoardId ?? boards[0]?.id ?? "";
+  const { data: activeBoard } = useBoard(resolvedBoardId);
+
+  const currentProject =
+    projects.find((p) => p.id === activeBoard?.projectId) ?? firstProject;
+  const projectKey = currentProject?.key ?? "DEV";
+
+  const { mutateAsync: createWorkspace, isPending: isCreatingWs } =
+    useCreateWorkspace();
+  const { mutateAsync: createProject, isPending: isCreatingProject } =
+    useCreateProject(activeWorkspace?.id ?? "");
 
   const {
     search,
@@ -49,7 +84,7 @@ export function BoardPage() {
   }, [hasActiveFilters, resetFilters]);
 
   useBoardShortcuts({
-    disabled: createTaskOpen || Boolean(selectedTaskId),
+    disabled: !resolvedBoardId || createTaskOpen || Boolean(selectedTaskId),
     onCreateTask: openCreateTaskModal,
     onFocusSearch: handleFocusSearch,
     onEscape: handleEscape,
@@ -70,20 +105,77 @@ export function BoardPage() {
     );
   };
 
+  // Быстрый старт для нового пользователя без воркспейса/проекта
+  const handleQuickStart = async () => {
+    let wsId = activeWorkspace?.id;
+    if (!wsId) {
+      const ws = await createWorkspace({ name: "My Workspace" });
+      wsId = ws.id;
+      setActiveWorkspaceId(ws.id);
+    }
+
+    if (activeWorkspace?.id === wsId) {
+      await createProject({ name: "Main Project", key: "TASK" });
+      navigate("/");
+    }
+  };
+
+  const isResolvingInitialBoard =
+    !routeBoardId &&
+    (isWorkspacesLoading ||
+      (Boolean(activeWorkspace) && isProjectsLoading) ||
+      (Boolean(firstProject) && isBoardsLoading));
+
+  if (isResolvingInitialBoard) {
+    return <BoardSkeleton />;
+  }
+
+  // Пустое состояние для нового аккаунта
+  if (!resolvedBoardId) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/30 p-12 text-center max-w-xl mx-auto mt-12">
+        <FolderPlus className="h-10 w-10 text-muted-foreground/70 mb-4" />
+        <h2 className="text-xl font-bold tracking-tight">
+          {activeWorkspace
+            ? "В этом пространстве пока нет проектов"
+            : "Добро пожаловать в Taskflow"}
+        </h2>
+        <p className="text-sm text-muted-foreground mt-2 max-w-md">
+          {activeWorkspace
+            ? "Создайте первый проект — для него автоматически появится Канбан-доска с колонками To Do, In Progress и Done."
+            : "Создайте рабочее пространство, чтобы начать управлять проектами и задачами."}
+        </p>
+        <Button
+          className="mt-6 gap-2"
+          onClick={handleQuickStart}
+          disabled={isCreatingWs || isCreatingProject}
+        >
+          <Plus className="h-4 w-4" />
+          <span>
+            {activeWorkspace
+              ? "Создать проект Main Project"
+              : "Создать рабочее пространство"}
+          </span>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-6xl">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Sprint 1: Инфраструктура & Сеть
+            {activeBoard?.name ?? "Канбан-доска"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Канбан-доска, список задач, Drag-and-Drop, Optimistic UI и шорткаты.
+            {activeWorkspace?.name ?? "Workspace"}
+            {currentProject ? ` · ${currentProject.name} (${projectKey})` : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
-            <CheckCircle2 className="h-3 w-3" /> F1–F5: Фронтенд готов
+            <CheckCircle2 className="h-3 w-3" /> Live API
           </Badge>
         </div>
       </div>
@@ -106,8 +198,8 @@ export function BoardPage() {
 
       {/* Виджет доски */}
       <BoardView
-        boardId={DEMO_BOARD_ID}
-        projectKey="ENG"
+        boardId={resolvedBoardId}
+        projectKey={projectKey}
         filters={filters}
         viewMode={viewMode}
         onTaskClick={(task) => setSelectedTaskId(task.id)}
@@ -115,12 +207,12 @@ export function BoardPage() {
       />
 
       {/* Диалог создания задачи */}
-      <CreateTaskDialog boardId={DEMO_BOARD_ID} />
+      <CreateTaskDialog boardId={resolvedBoardId} />
 
       {/* Детальный просмотр и редактирование задачи */}
       <TaskDetailModal
-        boardId={DEMO_BOARD_ID}
-        projectKey="ENG"
+        boardId={resolvedBoardId}
+        projectKey={projectKey}
         taskId={selectedTaskId}
         filters={filters}
         onClose={() => setSelectedTaskId(null)}

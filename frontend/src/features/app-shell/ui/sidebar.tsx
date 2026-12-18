@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useUIStore } from "@/shared/stores/ui.store";
 import { Button } from "@/shared/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
@@ -19,10 +20,12 @@ import {
   Plus,
   ChevronDown,
   Layers,
-  Sparkles,
   LogOut,
 } from "lucide-react";
 import { useAuth } from "@/entities/user";
+import { useWorkspaces } from "@/entities/workspace";
+import { useWorkspaceProjects } from "@/entities/project";
+import { boardApi } from "@/entities/board";
 import { cn } from "@/shared/lib/utils";
 
 interface NavItem {
@@ -30,23 +33,50 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
   active?: boolean;
+  to?: string;
 }
 
 const mainNavItems: NavItem[] = [
-  { title: "Канбан-доска", icon: Kanban, active: true },
-  { title: "Мои задачи", icon: CheckSquare, badge: "8" },
+  { title: "Канбан-доска", icon: Kanban, active: true, to: "/" },
+  { title: "Мои задачи", icon: CheckSquare },
   { title: "Все проекты", icon: FolderKanban },
 ];
 
-const projects = [
-  { title: "Frontend App", color: "bg-emerald-500" },
-  { title: "Fastify Backend", color: "bg-blue-500" },
-  { title: "Mobile React Native", color: "bg-purple-500" },
+const projectDotColors = [
+  "bg-emerald-500",
+  "bg-blue-500",
+  "bg-purple-500",
+  "bg-amber-500",
 ];
 
 export function Sidebar() {
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
+  const activeWorkspaceId = useUIStore((state) => state.activeWorkspaceId);
+  const setActiveWorkspaceId = useUIStore(
+    (state) => state.setActiveWorkspaceId,
+  );
+
+  const { data: workspaces = [] } = useWorkspaces();
+  const activeWorkspace =
+    workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
+
+  const { data: projects = [] } = useWorkspaceProjects(
+    activeWorkspace?.id ?? "",
+  );
+
+  const handleOpenProject = async (projectId: string) => {
+    const boards = await boardApi.getProjectBoards(projectId);
+    const firstBoard = boards[0];
+    if (firstBoard) {
+      navigate(`/boards/${firstBoard.id}`);
+    }
+  };
+
+  const wsInitials = activeWorkspace
+    ? activeWorkspace.name.slice(0, 2).toUpperCase()
+    : "TM";
 
   return (
     <aside
@@ -68,11 +98,11 @@ export function Sidebar() {
             >
               <div className="flex items-center gap-2 overflow-hidden">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-xs">
-                  TM
+                  {wsInitials}
                 </div>
                 {!sidebarCollapsed && (
                   <span className="truncate font-semibold text-sm">
-                    Taskflow Space
+                    {activeWorkspace?.name ?? "Taskflow Space"}
                   </span>
                 )}
               </div>
@@ -83,14 +113,27 @@ export function Sidebar() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
             <DropdownMenuLabel>Рабочие пространства</DropdownMenuLabel>
-            <DropdownMenuItem className="font-medium">
-              <Layers className="mr-2 h-4 w-4" /> Taskflow Core
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Sparkles className="mr-2 h-4 w-4" /> Personal Tasks
-            </DropdownMenuItem>
+            {workspaces.length === 0 ? (
+              <DropdownMenuItem disabled>Нет пространств</DropdownMenuItem>
+            ) : (
+              workspaces.map((ws) => (
+                <DropdownMenuItem
+                  key={ws.id}
+                  onClick={() => {
+                    setActiveWorkspaceId(ws.id);
+                    navigate("/");
+                  }}
+                  className={cn(
+                    activeWorkspace?.id === ws.id && "font-semibold bg-accent",
+                  )}
+                >
+                  <Layers className="mr-2 h-4 w-4" />
+                  <span className="truncate">{ws.name}</span>
+                </DropdownMenuItem>
+              ))
+            )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate("/")}>
               <Plus className="mr-2 h-4 w-4" /> Создать воркспейс...
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -106,6 +149,9 @@ export function Sidebar() {
               <Button
                 key={item.title}
                 variant={item.active ? "secondary" : "ghost"}
+                onClick={() => {
+                  if (item.to) navigate(item.to);
+                }}
                 className={cn(
                   "w-full justify-start gap-3 px-3 text-sm font-medium",
                   sidebarCollapsed && "justify-center px-0",
@@ -143,28 +189,35 @@ export function Sidebar() {
           })}
         </nav>
 
-        {/* Секция проектов */}
+        {/* Секция реальных проектов из API */}
         {!sidebarCollapsed && (
           <div className="pt-2">
             <div className="flex items-center justify-between px-3 pb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               <span>Проекты</span>
-              <Button variant="ghost" size="icon" className="h-5 w-5">
-                <Plus className="h-3 w-3" />
-              </Button>
             </div>
             <div className="space-y-1">
-              {projects.map((proj) => (
-                <Button
-                  key={proj.title}
-                  variant="ghost"
-                  className="w-full justify-start gap-3 px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
-                >
-                  <span
-                    className={cn("h-2 w-2 rounded-full shrink-0", proj.color)}
-                  />
-                  <span className="truncate">{proj.title}</span>
-                </Button>
-              ))}
+              {projects.length === 0 ? (
+                <p className="px-3 text-xs text-muted-foreground/70">
+                  Пока нет проектов
+                </p>
+              ) : (
+                projects.map((proj, index) => (
+                  <Button
+                    key={proj.id}
+                    variant="ghost"
+                    onClick={() => handleOpenProject(proj.id)}
+                    className="w-full justify-start gap-3 px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
+                  >
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full shrink-0",
+                        projectDotColors[index % projectDotColors.length],
+                      )}
+                    />
+                    <span className="truncate">{proj.name}</span>
+                  </Button>
+                ))
+              )}
             </div>
           </div>
         )}

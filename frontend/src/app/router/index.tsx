@@ -26,6 +26,14 @@ export const router = createBrowserRouter([
           </AppShell>
         ),
       },
+      {
+        path: "/boards/:boardId",
+        element: (
+          <AppShell>
+            <BoardPage />
+          </AppShell>
+        ),
+      },
     ],
   },
 

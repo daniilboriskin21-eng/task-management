@@ -270,12 +270,13 @@ type ApiError = {
 - `POST /:slug/members`: `{ email, role }` -> добавление участника
 
 ### 5.3. Проекты и доски (`/api/v1/projects`, `/api/v1/boards`)
-- `GET /workspaces/:slug/projects`: список проектов воркспейса
-- `POST /workspaces/:slug/projects`: `{ name, key }` -> создание проекта
-- `GET /projects/:projectId/boards`: список досок
+- `GET /workspaces/:workspaceId/projects`: список проектов воркспейса
+- `POST /workspaces/:workspaceId/projects`: `{ name, key }` -> создание проекта (в транзакции автоматически создаётся `Main Board` с 3 колонками `To Do`, `In Progress`, `Done`)
+- `GET /projects/:projectId/boards`: список досок проекта (облегчённый `BoardSummary`)
+- `POST /projects/:projectId/boards`: `{ name }` -> создание новой доски со стартовыми колонками
 - `GET /boards/:boardId`: получение метаданных доски и списка колонок (отсортированных по `position ASC`)
-- `POST /boards/:boardId/columns`: `{ name, position }` -> создание колонки
-- `PATCH /columns/:columnId/move`: `{ position }` -> изменение порядка колонки
+- `POST /boards/:boardId/columns`: `{ name }` -> создание колонки (позиция Lexorank рассчитывается на сервере)
+- `PATCH /columns/:columnId/move`: `{ position }` -> изменение порядка колонки *(планируется)*
 
 ### 5.4. Задачи (`/api/v1/tasks`)
 - `GET /boards/:boardId/tasks`:

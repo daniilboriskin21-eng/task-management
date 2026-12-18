@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useUIStore, type Theme } from "@/shared/stores/ui.store";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -23,17 +24,34 @@ interface TopbarProps {
 }
 
 export function Topbar({ onCreateTaskClick }: TopbarProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get("search") || "";
+
   const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const theme = useUIStore((state) => state.theme);
   const setTheme = useUIStore((state) => state.setTheme);
-  // ✅ Читаем значение и экшен отдельно со стабильными ссылками:
   const mobileSidebarOpen = useUIStore((state) => state.mobileSidebarOpen);
   const setMobileSidebarOpen = useUIStore(
     (state) => state.setMobileSidebarOpen,
   );
   const handleToggleMobileSidebar = () => {
     setMobileSidebarOpen(!mobileSidebarOpen);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value.trim()) {
+          next.set("search", value);
+        } else {
+          next.delete("search");
+        }
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const themeIcons: Record<Theme, React.ReactNode> = {
@@ -87,6 +105,8 @@ export function Topbar({ onCreateTaskClick }: TopbarProps) {
         {/* Быстрый поиск задач */}
         <div className="relative hidden sm:block w-48 md:w-64">
           <Input
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="Поиск по задачам..."
             className="h-8 pl-8 pr-12 text-xs bg-background"
           />
@@ -124,6 +144,9 @@ export function Topbar({ onCreateTaskClick }: TopbarProps) {
         >
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Новая задача</span>
+          <kbd className="hidden md:inline-flex h-4 items-center rounded border border-primary-foreground/30 bg-primary-foreground/15 px-1 font-mono text-[10px] font-medium">
+            C
+          </kbd>
         </Button>
       </div>
     </header>

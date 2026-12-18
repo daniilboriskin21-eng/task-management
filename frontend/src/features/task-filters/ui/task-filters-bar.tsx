@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
@@ -17,6 +18,7 @@ interface TaskFiltersBarProps {
   search: string;
   selectedPriorities: TaskPriority[];
   hasActiveFilters: boolean;
+  searchInputRef?: React.Ref<HTMLInputElement>;
   onSearchChange: (value: string) => void;
   onPriorityToggle: (priority: TaskPriority) => void;
   onReset: () => void;
@@ -60,6 +62,7 @@ export function TaskFiltersBar({
   search,
   selectedPriorities,
   hasActiveFilters,
+  searchInputRef,
   onSearchChange,
   onPriorityToggle,
   onReset,
@@ -72,18 +75,24 @@ export function TaskFiltersBar({
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
+            ref={searchInputRef}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Фильтр по названию..."
-            className="h-8 pl-8 pr-7 text-xs bg-card"
+            className="h-8 pl-8 pr-8 text-xs bg-card"
           />
-          {search && (
+          {search ? (
             <button
+              type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden h-4 select-none items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground sm:flex">
+              /
+            </kbd>
           )}
         </div>
 

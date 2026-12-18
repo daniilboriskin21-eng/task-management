@@ -11,6 +11,7 @@ import { TaskFiltersBar, useTaskFilters } from "@/features/task-filters";
 import { CreateTaskDialog } from "@/features/task-create";
 import { TaskDetailModal } from "@/features/task-details";
 import { useUIStore } from "@/shared/stores/ui.store";
+import { useBoardShortcuts } from "@/shared/lib/use-board-shortcuts";
 
 const DEMO_BOARD_ID = "board-1";
 
@@ -19,9 +20,12 @@ export function BoardPage() {
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(
     null,
   );
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
   const viewParam = searchParams.get("view");
   const viewMode: BoardViewMode = viewParam === "list" ? "list" : "kanban";
 
+  const createTaskOpen = useUIStore((state) => state.createTaskOpen);
   const openCreateTaskModal = useUIStore((state) => state.openCreateTaskModal);
 
   const {
@@ -33,6 +37,23 @@ export function BoardPage() {
     togglePriority,
     resetFilters,
   } = useTaskFilters();
+
+  const handleFocusSearch = React.useCallback(() => {
+    searchInputRef.current?.focus();
+  }, []);
+
+  const handleEscape = React.useCallback(() => {
+    if (hasActiveFilters) {
+      resetFilters();
+    }
+  }, [hasActiveFilters, resetFilters]);
+
+  useBoardShortcuts({
+    disabled: createTaskOpen || Boolean(selectedTaskId),
+    onCreateTask: openCreateTaskModal,
+    onFocusSearch: handleFocusSearch,
+    onEscape: handleEscape,
+  });
 
   const handleViewChange = (mode: BoardViewMode) => {
     setSearchParams(
@@ -57,12 +78,12 @@ export function BoardPage() {
             Sprint 1: Инфраструктура & Сеть
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Канбан-доска, список задач, Drag-and-Drop и Optimistic UI.
+            Канбан-доска, список задач, Drag-and-Drop, Optimistic UI и шорткаты.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
-            <CheckCircle2 className="h-3 w-3" /> F4: DnD готов
+            <CheckCircle2 className="h-3 w-3" /> F1–F5: Фронтенд готов
           </Badge>
         </div>
       </div>
@@ -74,6 +95,7 @@ export function BoardPage() {
             search={search}
             selectedPriorities={selectedPriorities}
             hasActiveFilters={hasActiveFilters}
+            searchInputRef={searchInputRef}
             onSearchChange={setSearch}
             onPriorityToggle={togglePriority}
             onReset={resetFilters}

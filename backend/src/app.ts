@@ -42,6 +42,7 @@ export function buildApp() {
   app.register(cors, {
     origin: env.CORS_ORIGIN,
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
 
   app.register(cookie, {
